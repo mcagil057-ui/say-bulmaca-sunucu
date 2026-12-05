@@ -1,0 +1,71 @@
+# iPhone uygulamasını GitHub'ın ücretsiz Mac makinesinde imzasız derler.
+# Çıktı: "ios" adlı sürümde SayiBulmaca.ipa ve kaynak.json.
+# İmzayı telefondaki SideStore ücretsiz Apple hesabıyla kendisi atar ve yeniler.
+name: iPhone uygulaması
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  derle:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: XcodeGen kur
+        run: brew install xcodegen
+
+      - name: Xcode projesini üret
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Derle (imzasız)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project SayiBulmaca.xcodeproj -scheme SayiBulmaca \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee derleme.log || {
+              # Hataları özet sayfasında görünür kıl
+              grep -E "error:|fatal" derleme.log | head -40 | sed 's/^/::error::/'
+              exit 1
+            }
+
+      - name: IPA paketle
+        working-directory: ios
+        run: |
+          mkdir -p cikti/Payload
+          cp -R build/Build/Products/Release-iphoneos/SayiBulmaca.app cikti/Payload/
+          plutil -p cikti/Payload/SayiBulmaca.app/Info.plist
+          cd cikti && zip -qry SayiBulmaca.ipa Payload && ls -la
+
+      - name: SideStore kaynağını yaz
+        run: python3 ios/kaynak.py ios/cikti/SayiBulmaca.ipa ${{ github.run_number }} > ios/cikti/kaynak.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SayiBulmaca-ipa
+          path: |
+            ios/cikti/SayiBulmaca.ipa
+            ios/cikti/kaynak.json
+
+      - name: Sürüm sayfasına koy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          R=${{ github.repository }}
+          gh release view ios -R "$R" >/dev/null 2>&1 || \
+            gh release create ios -R "$R" --title "iPhone uygulaması" \
+              --notes "Sayı Bulmaca iPhone uygulaması. SideStore'a kaynak olarak ekle: https://github.com/$R/releases/download/ios/kaynak.json"
+          gh release upload ios -R "$R" --clobber ios/cikti/SayiBulmaca.ipa ios/cikti/kaynak.json

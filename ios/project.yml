@@ -1,0 +1,47 @@
+# XcodeGen proje tanımı. Xcode projesi (SayiBulmaca.xcodeproj) depoda tutulmuyor,
+# GitHub'daki Mac makinesi derlemeden önce bu dosyadan üretiyor.
+name: SayiBulmaca
+options:
+  bundleIdPrefix: com.sayibulmaca
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  SayiBulmaca:
+    type: application
+    platform: iOS
+    sources:
+      - path: SayiBulmaca
+        excludes:
+          - Info.plist
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sayibulmaca.oyun
+        PRODUCT_NAME: SayiBulmaca
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+    info:
+      path: SayiBulmaca/Info.plist
+      properties:
+        CFBundleDisplayName: Sayı Bulmaca
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UIRequiresFullScreen: true
+        UILaunchScreen:
+          UIColorName: Arka
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
